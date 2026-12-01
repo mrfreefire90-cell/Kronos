@@ -1,0 +1,14 @@
+{
+  "skill": "grwm",
+  "workflows": [
+    "image-sd-turbo",
+    "video-ltxv-2b-image"
+  ],
+  "tier": "auto",
+  "defaults": {
+    "duration": 30,
+    "aspect": "9:16",
+    "style": "GRWM vlog, bathroom mirror, ring light, smartphone footage, natural skin"
+  },
+  "studio": "chuis-ai-studio"
+}

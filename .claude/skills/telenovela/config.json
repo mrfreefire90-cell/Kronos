@@ -1,0 +1,14 @@
+{
+  "skill": "telenovela",
+  "workflows": [
+    "image-sd-turbo",
+    "video-ltxv-2b-image"
+  ],
+  "tier": "auto",
+  "defaults": {
+    "duration": 60,
+    "aspect": "16:9",
+    "style": "Latin American telenovela, dramatic soft lighting, glossy TV drama look, photorealistic"
+  },
+  "studio": "chuis-ai-studio"
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "chuis-comfyui": {
+      "command": "bash",
+      "args": ["-c", "cd \"$(git rev-parse --show-toplevel)/chuis-ai-studio\" && exec \"${CHUIS_PYTHON:-.venv/bin/python}\" mcp_server/comfyui_mcp.py"],
+      "env": {"CHUIS_COMFY_URL": "http://127.0.0.1:8188"}
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "skill": "motion-control",
+  "workflows": [
+    "motion-ltx-2-3-ic-lora",
+    "motion-guide-ltx-2-3-ic-lora",
+    "background-removal-transparent"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

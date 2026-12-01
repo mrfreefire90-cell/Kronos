@@ -1,0 +1,17 @@
+{
+  "skill": "video-director",
+  "workflows": [
+    "image-sd-turbo",
+    "video-ltxv-2b-image",
+    "edit-qwen-image-edit-2511",
+    "video-ltx-2-5-start-frame",
+    "lipsync-photo-ltx-2-3"
+  ],
+  "tier": "auto",
+  "defaults": {
+    "duration": 30,
+    "aspect": "9:16",
+    "style": "cinematic film still, photorealistic"
+  },
+  "studio": "chuis-ai-studio"
+}

@@ -1,0 +1,12 @@
+{
+  "skill": "product-video",
+  "workflows": [
+    "background-removal-transparent",
+    "image-sd-turbo",
+    "video-ltxv-2b-image",
+    "ads-qwen-image-edit-2511"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

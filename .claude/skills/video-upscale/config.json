@@ -1,0 +1,10 @@
+{
+  "skill": "video-upscale",
+  "workflows": [
+    "upscale-video-seedvr2",
+    "upscale-image-seedvr2"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

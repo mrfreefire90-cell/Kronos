@@ -1,0 +1,9 @@
+{
+  "skill": "lip-sync",
+  "workflows": [
+    "lipsync-photo-ltx-2-3"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

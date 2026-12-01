@@ -1,0 +1,11 @@
+{
+  "skill": "cinema-studio",
+  "workflows": [
+    "image-sd-turbo",
+    "video-ltxv-2b-image",
+    "video-ltx-2-5-start-frame"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

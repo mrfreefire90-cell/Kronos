@@ -1,0 +1,13 @@
+{
+  "skill": "image-generator",
+  "workflows": [
+    "image-sd-turbo",
+    "edit-sd-turbo-img2img",
+    "image-z-image-turbo",
+    "image-qwen-image-2512",
+    "edit-qwen-image-edit-2511"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

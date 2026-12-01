@@ -1,0 +1,96 @@
+{
+  "name": "video-ltxv-2b-image",
+  "title": "Video: image to video with LTX-Video 2B distilled (lite)",
+  "description": "Animates a still (storyboard frame, character, product) keeping it as the first frame.",
+  "mediaType": "video",
+  "openSource": true,
+  "models": [
+    "ltxv-2b-0.9.6-distilled-04-25.safetensors",
+    "t5xxl_fp8_e4m3fn_scaled.safetensors"
+  ],
+  "requiresCustomNodes": [],
+  "inputBindings": {
+    "image": {
+      "nodeId": "14",
+      "inputName": "image",
+      "type": "cloud-asset"
+    },
+    "prompt": {
+      "nodeId": "3",
+      "inputName": "text",
+      "type": "scalar"
+    },
+    "negative": {
+      "nodeId": "4",
+      "inputName": "text",
+      "type": "scalar"
+    },
+    "seed": {
+      "nodeId": "9",
+      "inputName": "noise_seed",
+      "type": "scalar"
+    },
+    "steps": {
+      "nodeId": "7",
+      "inputName": "steps",
+      "type": "scalar"
+    },
+    "width": [
+      {
+        "nodeId": "5",
+        "inputName": "width"
+      },
+      {
+        "nodeId": "15",
+        "inputName": "width"
+      }
+    ],
+    "height": [
+      {
+        "nodeId": "5",
+        "inputName": "height"
+      },
+      {
+        "nodeId": "15",
+        "inputName": "height"
+      }
+    ],
+    "frames": {
+      "nodeId": "5",
+      "inputName": "length",
+      "type": "scalar"
+    },
+    "strength": {
+      "nodeId": "5",
+      "inputName": "strength",
+      "type": "scalar"
+    },
+    "fps": {
+      "nodeId": "12",
+      "inputName": "fps",
+      "type": "scalar"
+    },
+    "frameRate": {
+      "nodeId": "6",
+      "inputName": "frame_rate",
+      "type": "scalar"
+    },
+    "filenamePrefix": {
+      "nodeId": "13",
+      "inputName": "filename_prefix",
+      "type": "scalar"
+    }
+  },
+  "outputs": [
+    {
+      "nodeId": "13",
+      "key": "images",
+      "kind": "video"
+    }
+  ],
+  "chuis": {
+    "tier": "lite",
+    "minVramGB": 6,
+    "source": "chuis"
+  }
+}

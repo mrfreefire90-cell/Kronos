@@ -1,0 +1,10 @@
+{
+  "skill": "viral-remake",
+  "workflows": [
+    "edit-sd-turbo-img2img",
+    "video-ltxv-2b-image"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

@@ -1,0 +1,9 @@
+{
+  "skill": "character-swap",
+  "workflows": [
+    "motion-swap-ltx-2-3"
+  ],
+  "tier": "auto",
+  "defaults": {},
+  "studio": "chuis-ai-studio"
+}

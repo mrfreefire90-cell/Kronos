@@ -1,0 +1,14 @@
+{
+  "skill": "storyboard",
+  "workflows": [
+    "image-sd-turbo",
+    "storyboard-qwen-image-edit-2511"
+  ],
+  "tier": "auto",
+  "defaults": {
+    "duration": 20,
+    "aspect": "16:9",
+    "style": "cinematic storyboard frame, photorealistic"
+  },
+  "studio": "chuis-ai-studio"
+}

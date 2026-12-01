@@ -1,0 +1,70 @@
+{
+  "name": "edit-sd-turbo-img2img",
+  "title": "Image: image to image with SD-Turbo (lite)",
+  "description": "Restyles or edits an image guided by a prompt. 'strength' 0.3 keeps most of the image, 0.8 changes a lot.",
+  "mediaType": "image",
+  "openSource": true,
+  "models": [
+    "sd_turbo.safetensors"
+  ],
+  "requiresCustomNodes": [],
+  "inputBindings": {
+    "image": {
+      "nodeId": "10",
+      "inputName": "image",
+      "type": "cloud-asset"
+    },
+    "prompt": {
+      "nodeId": "2",
+      "inputName": "text",
+      "type": "scalar"
+    },
+    "negative": {
+      "nodeId": "3",
+      "inputName": "text",
+      "type": "scalar"
+    },
+    "seed": {
+      "nodeId": "7",
+      "inputName": "noise_seed",
+      "type": "scalar"
+    },
+    "strength": {
+      "nodeId": "5",
+      "inputName": "denoise",
+      "type": "scalar"
+    },
+    "steps": {
+      "nodeId": "5",
+      "inputName": "steps",
+      "type": "scalar"
+    },
+    "width": {
+      "nodeId": "11",
+      "inputName": "width",
+      "type": "scalar"
+    },
+    "height": {
+      "nodeId": "11",
+      "inputName": "height",
+      "type": "scalar"
+    },
+    "filenamePrefix": {
+      "nodeId": "9",
+      "inputName": "filename_prefix",
+      "type": "scalar"
+    }
+  },
+  "outputs": [
+    {
+      "nodeId": "9",
+      "key": "images",
+      "kind": "image"
+    }
+  ],
+  "chuis": {
+    "tier": "lite",
+    "minVramGB": 0,
+    "source": "chuis"
+  }
+}

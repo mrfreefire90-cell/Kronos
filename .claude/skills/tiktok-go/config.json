@@ -1,0 +1,14 @@
+{
+  "skill": "tiktok-go",
+  "workflows": [
+    "image-sd-turbo",
+    "video-ltxv-2b-image"
+  ],
+  "tier": "auto",
+  "defaults": {
+    "duration": 15,
+    "aspect": "9:16",
+    "style": "vibrant, high contrast, trending TikTok aesthetic, photorealistic"
+  },
+  "studio": "chuis-ai-studio"
+}
