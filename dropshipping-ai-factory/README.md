@@ -132,6 +132,34 @@ Configurable en **Settings** (y en `financial_settings` en Supabase):
 Los límites de presupuesto, margen y gasto en IA se aplican siempre, aunque se desactive una aprobación.
 Las aprobaciones no se pueden conceder vía n8n ni vía webhook: solo desde la app.
 
+## Seguridad, cola de tareas y tiempo real
+
+| Requisito | Implementación |
+|---|---|
+| **Autenticación** | `src/middleware.ts` + `src/lib/auth/`. Sesión firmada (HMAC-SHA256, cookie `httpOnly`, 12 h). Proveedor: **Supabase Auth** si Supabase está configurado (opcional `AUTH_ALLOWED_EMAILS`), si no un administrador local (`AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD`, comparación en tiempo constante). Límite de 5 intentos fallidos por IP cada 15 min. Con `AUTH_SECRET` el login es obligatorio; **en modo live sin `AUTH_SECRET` la app se niega a servir (503)**; en demo sin `AUTH_SECRET` el login está desactivado y se indica con la etiqueta «auth off». |
+| **Credenciales cifradas** | `src/lib/vault.ts`. Las claves introducidas en Settings se cifran con **AES-256-GCM** (IV aleatorio, tag de autenticación) usando `CREDENTIALS_ENCRYPTION_KEY`, que solo vive en el servidor. Son de solo escritura: ninguna API las devuelve. Solo se aceptan nombres de una lista blanca. Las variables de entorno tienen prioridad. |
+| **Registro de auditoría** | `audit_logs` (tabla de solo inserción, con un trigger que impide UPDATE/DELETE). Registra login/logout/fallos, inicio de ejecuciones, aprobaciones y rechazos, **cada acción externa ejecutada** (publicar, lanzar, optimizar), cambios de ajustes (con valores anterior/nuevo), credenciales (nunca el valor), configuración de agentes, comandos de n8n y botón de emergencia. Página **Audit**. |
+| **Cola de tareas** | `src/lib/worker.ts`, arrancado desde `src/instrumentation.ts`. Avanza las ejecuciones en curso una etapa por ciclo. Cada ejecución se **arrienda** (`claimRun`: UPDATE condicional atómico en Postgres) para que varias instancias no procesen la misma. El worker nunca aprueba: se detiene en cada puerta. En hosts serverless, `WORKER_ENABLED=false` y el workflow de n8n «Pipeline ticker» hace de cola. |
+| **Tiempo real** | `GET /api/stream` (Server-Sent Events). Cada escritura en el store emite un evento y la UI recibe una instantánea nueva al momento; además hay un refresco cada 5 s para cambios hechos por otras instancias. Si SSE falla, la UI pasa a sondeo. |
+| **Meta Ads Library** | `metaAdLibrarySearch` (`ads_archive`) en el Store Analyzer: anunciantes y anuncios activos de la competencia. **Limitación de Meta**: la API solo devuelve anuncios comerciales entregados en la UE/Reino Unido; fuera de ahí solo anuncios políticos o sociales. Usa `META_AD_LIBRARY_COUNTRIES` (p. ej. `DE,FR,ES`); un resultado vacío no significa que no haya competencia, y así se indica en el output. |
+
+### Correspondencia con la especificación JSON
+
+| Spec `workflow` | Etapa |
+|---|---|
+| discover_product | product_research |
+| analyze_competition | competitor_analysis (+ Ads Library) |
+| calculate_profit | profitability |
+| prepare_product_listing | product_draft |
+| generate_ad_creatives | ad_creatives |
+| generate_video | video_generation |
+| request_approval | user_approval (y una puerta por cada acción externa) |
+| launch_campaign | publish_product + launch_campaign |
+| monitor_orders | sales_tracking |
+| optimize_campaign | optimization |
+
+Dashboard: agentes en vivo, robots animados, cinta transportadora, **tarjetas de producto**, **pedidos recientes**, ingresos, beneficio neto, gasto en anuncios y ROAS. Interfaz adaptada a móvil (controles plegables en la fábrica).
+
 ## Modo demo vs. live
 
 | | demo (por defecto) | live (`APP_MODE=live`) |
@@ -153,7 +181,10 @@ conexiones recibe únicamente `configured: true/false`. Para producción define 
 | Meta Ads | `META_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID`, `META_PIXEL_ID`, `META_API_VERSION` | Token de usuario del sistema con `ads_management`. Sin píxel solo se crea la campaña |
 | Grok | `XAI_API_KEY`, `GROK_MODEL`, `GROK_BOT_URL` | |
 | Claude | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | |
-| Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Ejecuta `supabase/migrations/0001_init.sql` (RLS activado, sin políticas públicas) |
+| Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` | Ejecuta `supabase/migrations/0001_init.sql` y `0002_auth_audit_vault_queue.sql` (RLS activado, sin políticas públicas). Crea los usuarios en Supabase Auth |
+| Auth | `AUTH_SECRET`, `AUTH_ADMIN_EMAIL`, `AUTH_ADMIN_PASSWORD`, `AUTH_ALLOWED_EMAILS` | `AUTH_SECRET` obligatorio en live (`openssl rand -base64 48`) |
+| Bóveda | `CREDENTIALS_ENCRYPTION_KEY` | `openssl rand -hex 32`. Si la pierdes, las credenciales guardadas no se pueden descifrar |
+| Worker | `WORKER_ENABLED`, `WORKER_INTERVAL_MS` | `false` en Vercel/serverless |
 | n8n | `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET` | Importa `n8n/workflows/*.json` |
 | Vídeo | `VIDEO_PROVIDER`, `VIDEO_PROVIDER_API_URL`, `VIDEO_PROVIDER_API_KEY` | Contrato genérico `POST {url}/render` |
 
@@ -196,12 +227,16 @@ npm start & npm run test:e2e   # smoke test HTTP del flujo completo en modo demo
 
 ## Estado de verificación
 
-Verificado en este entorno: typecheck, 31 tests unitarios/integración, build de producción, flujo
+Verificado en este entorno: typecheck, 44 tests unitarios/integración, build de producción, flujo
 completo de 11 etapas por HTTP y en navegador (Playwright) en modo demo, servidor `standalone`, render
-de fotogramas de Remotion.
+de fotogramas de Remotion. Con login activado: redirección y 401 sin sesión, login correcto e
+incorrecto, el worker llevando una ejecución hasta la aprobación sin intervención del navegador,
+eventos SSE, credencial cifrada que no aparece en ninguna respuesta ni en el log, registro de
+auditoría y vistas de móvil sin desbordamiento horizontal.
 
 **No verificado contra servicios reales** (no había credenciales): Grok/xAI, Claude, Shopify Admin API,
-Meta Marketing API, Supabase, n8n y proveedores de vídeo. Esas integraciones están implementadas según
+Meta Marketing API, Meta Ad Library, Supabase (incluidos Supabase Auth, los arrendamientos de la cola
+y las migraciones), n8n y proveedores de vídeo. Esas integraciones están implementadas según
 la documentación oficial y cubiertas con tests con `fetch` simulado (Grok), pero deben probarse con el
 botón **Test** de Settings y con una tienda/cuenta publicitaria de pruebas antes de usar dinero real.
 La imagen Docker no se pudo construir aquí (sin demonio Docker).

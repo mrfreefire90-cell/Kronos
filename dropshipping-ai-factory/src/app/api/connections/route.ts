@@ -1,5 +1,6 @@
 import { getMode, isConfigured, type IntegrationName } from "@/lib/config";
 import { json } from "@/lib/http";
+import { ensureVaultLoaded } from "@/lib/vault";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ const PROVIDERS: Array<{ id: IntegrationName; name: string; env: string[]; docs:
 
 /** Returns only whether each integration is configured — never the secret values. */
 export async function GET() {
+  await ensureVaultLoaded(0);
   return json({
     mode: getMode(),
     providers: PROVIDERS.map((p) => ({ ...p, configured: isConfigured(p.id) })),

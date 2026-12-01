@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { BarChart, LineChart } from "@/components/Charts";
+import { ProductsAndOrders } from "@/components/ProductsAndOrders";
 import { STATE_COLORS, STATE_LABEL } from "@/components/agentStates";
 import { useFactoryState } from "@/components/useFactoryState";
 import { api, usd } from "@/lib/client";
@@ -21,7 +22,7 @@ interface MetricsResponse {
 export default function DashboardPage() {
   const [range, setRange] = useState<"daily" | "weekly" | "monthly">("daily");
   const [m, setM] = useState<MetricsResponse | null>(null);
-  const { state } = useFactoryState(3000);
+  const { state } = useFactoryState();
 
   useEffect(() => {
     api<MetricsResponse>(`/api/metrics?range=${range}`).then(setM).catch(() => undefined);
@@ -65,6 +66,8 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+
+      <ProductsAndOrders refreshKey={String(state?.tasks.filter((t) => t.status === "completed").length ?? 0) + ":" + String(state?.runs.length ?? 0)} />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="panel p-4">

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
+import { CredentialsPanel } from "@/components/CredentialsPanel";
 import { EmergencyButton } from "@/components/EmergencyButton";
 import { api } from "@/lib/client";
 import type { FinancialSettings } from "@/lib/types";
@@ -105,16 +106,16 @@ export default function SettingsPage() {
       <section className="panel space-y-3 p-4">
         <h2 className="text-lg font-semibold">Connections</h2>
         <p className="text-xs text-slate-400">
-          Credentials are read from server-side environment variables only (see <code>.env.example</code>). This page never receives or displays secret values.
+          Credentials come from server environment variables (highest priority) or from the encrypted vault (AES-256-GCM) when entered here. Values are write-only: this page never receives or displays them.
         </p>
         {providers.map((p) => {
           const t = tests[p.id];
           return (
             <div key={p.id} className="rounded-lg border border-factory-line p-3">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <div className="font-medium">{p.name}</div>
-                  <div className="font-mono text-[10px] text-slate-500">{p.env.join(" · ")}</div>
+                  <div className="break-all font-mono text-[10px] text-slate-500">{p.env.join(" · ")}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={clsx("tag", p.configured ? "bg-factory-neon/15 text-factory-neon" : "bg-slate-500/20 text-slate-400")}>{p.configured ? "configured" : "not configured"}</span>
@@ -123,6 +124,7 @@ export default function SettingsPage() {
               </div>
               {t && t !== "loading" && <div className={clsx("mt-2 text-xs", t.ok ? "text-factory-neon" : "text-factory-danger")}>{t.ok ? "✓" : "✕"} {t.detail}</div>}
               <a href={p.docs} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-slate-500 underline">Docs</a>
+              {p.id !== "supabase" && <CredentialsPanel provider={p.id} onSaved={load} />}
             </div>
           );
         })}

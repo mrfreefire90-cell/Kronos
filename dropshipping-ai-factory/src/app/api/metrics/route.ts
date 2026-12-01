@@ -20,7 +20,12 @@ export async function GET(req: Request) {
     const runs = await store.listRuns(500);
     const relevant = tasks.filter((t) => t.simulated === (mode === "demo"));
     const activeProducts = relevant.filter((t) => t.stage === "publish_product" && t.status === "completed").length;
-    const activeCampaigns = relevant.filter((t) => t.stage === "launch_campaign" && t.status === "completed" && !(t.output as any)?.paused).length;
+    const optimizerPaused = new Set(
+      relevant.filter((t) => t.stage === "optimization" && (t.output as any)?.applied && (t.output as any)?.proposal?.action === "pause").map((t) => t.runId),
+    );
+    const activeCampaigns = relevant.filter(
+      (t) => t.stage === "launch_campaign" && t.status === "completed" && !(t.output as any)?.paused && !optimizerPaused.has(t.runId),
+    ).length;
     return json({
       mode,
       simulated: mode === "demo",

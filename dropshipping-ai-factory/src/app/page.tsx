@@ -15,7 +15,7 @@ const FactoryScene = dynamic(() => import("@/components/factory/FactoryScene"), 
 });
 
 export default function FactoryPage() {
-  const { state, error, refresh } = useFactoryState();
+  const { state, error, refresh, live } = useFactoryState();
   const [selected, setSelected] = useState<AgentId | null>(null);
   const [niche, setNiche] = useState("pet accessories");
   const [cost, setCost] = useState("");
@@ -23,15 +23,17 @@ export default function FactoryPage() {
   const [autoRun, setAutoRun] = useState(true);
   const [startErr, setStartErr] = useState<string | null>(null);
   const advancing = useRef(false);
+  const [hudOpen, setHudOpen] = useState(true);
 
   const run = state?.runs[0];
   const runTasks = state?.tasks.filter((t) => t.runId === run?.id) ?? [];
   const pending = state?.tasks.filter((t) => t.status === "waiting_approval" && t.approvalStatus === "pending") ?? [];
   const busy = !!state?.agents.some((a) => a.state === "researching" || a.state === "processing");
 
-  // Auto-run: the CEO keeps advancing the active run one stage at a time.
+  const workerActive = !!state?.worker.active;
+  // Fallback only: when the server task-queue worker is disabled, the browser advances the run.
   useEffect(() => {
-    if (!autoRun || !run || run.status !== "running" || state?.settings.emergencyStop || advancing.current) return;
+    if (workerActive || !autoRun || !run || run.status !== "running" || state?.settings.emergencyStop || advancing.current) return;
     advancing.current = true;
     api(`/api/pipeline/${run.id}/advance`, { method: "POST" })
       .catch(() => undefined)
@@ -39,7 +41,7 @@ export default function FactoryPage() {
         advancing.current = false;
         refresh();
       });
-  }, [autoRun, run, state, refresh]);
+  }, [workerActive, autoRun, run, state, refresh]);
 
   const start = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,13 +58,13 @@ export default function FactoryPage() {
   };
 
   return (
-    <main className="relative h-[calc(100vh-74px)] w-full overflow-hidden">
+    <main className="relative h-[calc(100dvh-74px)] min-h-[520px] w-full overflow-hidden max-md:h-[calc(100dvh-108px)]">
       <div className="absolute inset-0">
         {state && <FactoryScene agents={state.agents} selected={selected} onSelect={setSelected} busy={busy} />}
       </div>
 
       {/* HUD */}
-      <section className="panel absolute left-3 top-3 z-20 w-[360px] max-w-[calc(100vw-24px)] space-y-3 p-4">
+      <section className={clsx("panel absolute left-3 top-3 z-20 w-[360px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto p-4", "max-h-[calc(100%-24px)] max-sm:top-14 max-sm:max-h-[calc(100%-68px)]", hudOpen ? "" : "max-sm:hidden")}>
         <div className="flex items-center justify-between">
           <h1 className="font-mono text-sm font-bold tracking-widest text-factory-neon">CONTROL ROOM</h1>
           {state && <EmergencyButton active={state.settings.emergencyStop} onChange={refresh} />}
@@ -78,9 +80,15 @@ export default function FactoryPage() {
             <input className="input" placeholder="Sell price $ (optional)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
           </div>
           <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 text-xs text-slate-400">
-              <input type="checkbox" checked={autoRun} onChange={(e) => setAutoRun(e.target.checked)} /> Auto-advance
-            </label>
+            {workerActive ? (
+              <span className="text-[11px] text-slate-400">
+                <span className="text-factory-neon">●</span> Queue worker · <span className={live ? "text-factory-neon" : "text-factory-amber"}>{live ? "realtime" : "polling"}</span>
+              </span>
+            ) : (
+              <label className="flex items-center gap-2 text-xs text-slate-400">
+                <input type="checkbox" checked={autoRun} onChange={(e) => setAutoRun(e.target.checked)} /> Auto-advance (no worker)
+              </label>
+            )}
             <button className="btn-primary" disabled={!state || state.settings.emergencyStop}>▶ Start run</button>
           </div>
           {startErr && <div className="text-xs text-factory-danger">{startErr}</div>}
@@ -105,7 +113,7 @@ export default function FactoryPage() {
               })}
             </ol>
             {run.haltReason && <div className="rounded bg-factory-danger/10 p-2 text-[11px] text-factory-danger">{run.haltReason}</div>}
-            {!autoRun && run.status === "running" && (
+            {!workerActive && !autoRun && run.status === "running" && (
               <button className="btn-ghost w-full" onClick={() => api(`/api/pipeline/${run.id}/advance`, { method: "POST" }).then(refresh)}>Advance one stage</button>
             )}
           </div>
@@ -125,7 +133,8 @@ export default function FactoryPage() {
         </section>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 right-3 z-10 font-mono text-[10px] text-slate-600">Click a robot to inspect it · drag to orbit</div>
+      <button className="btn-ghost absolute right-3 top-3 z-20 bg-factory-panel sm:hidden" onClick={() => setHudOpen((o) => !o)}>{hudOpen ? "Hide controls" : "Controls"}</button>
+      <div className="pointer-events-none absolute bottom-3 right-3 max-sm:hidden z-10 font-mono text-[10px] text-slate-600">Click a robot to inspect it · drag to orbit</div>
       <AgentPanel agentId={selected} onClose={() => setSelected(null)} />
     </main>
   );

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AGENTS } from "@/lib/agents/registry";
 import { deriveAgentState } from "@/lib/agents/ceo";
+import { audit } from "@/lib/audit";
 import { handleError, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
 import { AGENT_IDS, type AgentId } from "@/lib/types";
@@ -29,7 +30,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const id = parseId((await params).id);
     const cfg = ConfigSchema.parse(await req.json());
-    return json({ config: await getStore().saveAgentConfig(id, cfg) });
+    const saved = await getStore().saveAgentConfig(id, cfg);
+    await audit("agent.config", id, cfg);
+    return json({ config: saved });
   } catch (e) {
     return handleError(e);
   }
