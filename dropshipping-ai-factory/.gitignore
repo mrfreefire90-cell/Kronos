@@ -8,3 +8,6 @@ out
 coverage
 remotion/node_modules
 remotion/out
+
+# The repository root .gitignore ignores lib/ (Python template); this app keeps code in src/lib.
+!src/lib/
