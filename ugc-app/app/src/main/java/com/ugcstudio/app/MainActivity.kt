@@ -14,22 +14,22 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.InputType
-import android.util.Base64
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.MediaController
 import android.widget.ProgressBar
 import android.widget.RadioButton
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.VideoView
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -39,9 +39,8 @@ class MainActivity : Activity() {
         private const val REQ_PRODUCT = 2
         private const val MAX_SIDE = 1280
 
-        const val DEFAULT_IMAGE_MODEL = "fal-ai/nano-banana/edit"
-        const val DEFAULT_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/image-to-video"
-        const val DEFAULT_DURATION = "15"
+        const val DEFAULT_IMAGE_MODEL = "gpt-image-1"
+        const val DEFAULT_VIDEO_MODEL = "veo-3.1-generate-preview"
     }
 
     private lateinit var prefs: SharedPreferences
@@ -58,9 +57,9 @@ class MainActivity : Activity() {
     private lateinit var videoView: VideoView
     private lateinit var videoActions: LinearLayout
 
-    private var characterDataUri: String? = null
-    private var productDataUri: String? = null
-    private var videoUrl: String? = null
+    private var characterJpeg: ByteArray? = null
+    private var productJpeg: ByteArray? = null
+    private var videoFile: File? = null
     private var savedVideoUri: Uri? = null
     private var busy = false
 
@@ -90,7 +89,7 @@ class MainActivity : Activity() {
         btnGenerate.setOnClickListener { generate() }
 
         handleSharedLink(intent)
-        if (apiKey().isBlank()) showSettings()
+        if (openAiKey().isBlank() || geminiKey().isBlank()) showSettings()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -109,10 +108,11 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- settings
 
-    private fun apiKey() = prefs.getString("api_key", "") ?: ""
+    private fun openAiKey() = prefs.getString("openai_key", "") ?: ""
+    private fun geminiKey() = prefs.getString("gemini_key", "") ?: ""
     private fun imageModel() = prefs.getString("image_model", DEFAULT_IMAGE_MODEL)!!.ifBlank { DEFAULT_IMAGE_MODEL }
     private fun videoModel() = prefs.getString("video_model", DEFAULT_VIDEO_MODEL)!!.ifBlank { DEFAULT_VIDEO_MODEL }
-    private fun duration() = prefs.getString("duration", DEFAULT_DURATION)!!.ifBlank { DEFAULT_DURATION }
+    private fun extendTo15() = prefs.getBoolean("extend", true)
 
     private fun showSettings() {
         val pad = (16 * resources.displayMetrics.density).toInt()
@@ -131,28 +131,28 @@ class MainActivity : Activity() {
             box.addView(et)
             return et
         }
-        val etKey = field("API key de fal.ai (fal.ai/dashboard/keys)", apiKey(), password = true)
-        val etImg = field("Modelo de imagen", imageModel())
-        val etVid = field("Modelo de video", videoModel())
-        val etDur = field("Duración del video (segundos)", duration())
+        val etOpenAi = field("API key de OpenAI / ChatGPT (platform.openai.com/api-keys)", openAiKey(), password = true)
+        val etGemini = field("API key de Google Gemini para Veo/Flow (aistudio.google.com/apikey)", geminiKey(), password = true)
+        val etImg = field("Modelo de imagen (ChatGPT)", imageModel())
+        val etVid = field("Modelo de video (Veo)", videoModel())
+        val cbExtend = CheckBox(this).apply {
+            text = "Video de 15 s (8 s + extensión de 7 s). Desmarcado = 8 s, más barato."
+            isChecked = extendTo15()
+        }
+        box.addView(cbExtend)
 
         AlertDialog.Builder(this)
             .setTitle("Configuración")
-            .setView(box)
+            .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Guardar") { _, _ ->
                 prefs.edit()
-                    .putString("api_key", etKey.text.toString().trim())
+                    .putString("openai_key", etOpenAi.text.toString().trim())
+                    .putString("gemini_key", etGemini.text.toString().trim())
                     .putString("image_model", etImg.text.toString().trim())
                     .putString("video_model", etVid.text.toString().trim())
-                    .putString("duration", etDur.text.toString().trim())
+                    .putBoolean("extend", cbExtend.isChecked)
                     .apply()
                 toast("Guardado")
-            }
-            .setNeutralButton("Restablecer modelos") { _, _ ->
-                prefs.edit()
-                    .putString("api_key", etKey.text.toString().trim())
-                    .remove("image_model").remove("video_model").remove("duration")
-                    .apply()
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -177,14 +177,14 @@ class MainActivity : Activity() {
             try {
                 val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
                 val bmp = decodeScaled(bytes) ?: throw ApiException("No se pudo leer la imagen")
-                val dataUri = toDataUri(bmp)
+                val jpeg = toJpeg(bmp)
                 runOnUiThread {
                     if (requestCode == REQ_CHARACTER) {
-                        characterDataUri = dataUri
+                        characterJpeg = jpeg
                         imgCharacter.setImageBitmap(bmp)
                         imgCharacter.visibility = View.VISIBLE
                     } else {
-                        productDataUri = dataUri
+                        productJpeg = jpeg
                         imgProduct.setImageBitmap(bmp)
                         imgProduct.visibility = View.VISIBLE
                     }
@@ -207,9 +207,9 @@ class MainActivity : Activity() {
                 val imageUrl = Web.findProductImage(link)
                 val bytes = Web.download(imageUrl)
                 val bmp = decodeScaled(bytes) ?: throw ApiException("La imagen del link no es válida")
-                val dataUri = toDataUri(bmp)
+                val jpeg = toJpeg(bmp)
                 runOnUiThread {
-                    productDataUri = dataUri
+                    productJpeg = jpeg
                     imgProduct.setImageBitmap(bmp)
                     imgProduct.visibility = View.VISIBLE
                     setBusy(false, "✅ Producto listo. Si no es la imagen correcta, usa \"Subir foto manual\".")
@@ -224,40 +224,33 @@ class MainActivity : Activity() {
 
     private fun generate() {
         if (busy) return
-        val key = apiKey()
-        val character = characterDataUri
-        val product = productDataUri
-        when {
-            key.isBlank() -> { showSettings(); return }
-            character == null -> { toast("Sube primero la foto de tu personaje"); return }
-            product == null -> { toast("Falta la foto del producto (link o manual)"); return }
-        }
+        val oaKey = openAiKey()
+        val gKey = geminiKey()
+        val character = characterJpeg
+        val product = productJpeg
+        if (oaKey.isBlank() || gKey.isBlank()) { showSettings(); return }
+        if (character == null) { toast("Sube primero la foto de tu personaje"); return }
+        if (product == null) { toast("Falta la foto del producto (link o manual)"); return }
+
         val isWoman = rbWoman.isChecked
-        val seconds = duration()
         val imgModel = imageModel()
         val vidModel = videoModel()
+        val extend = extendTo15()
 
-        videoUrl = null
+        videoFile = null
         savedVideoUri = null
         resultBox.visibility = View.GONE
         videoView.visibility = View.GONE
         videoActions.visibility = View.GONE
         imgGenerated.visibility = View.GONE
-        setBusy(true, "1/2 · Creando la foto del personaje con el producto…")
+        val total = if (extend) 3 else 2
+        setBusy(true, "1/$total · ChatGPT está creando la foto del personaje con el producto…")
 
         thread {
             try {
-                // Paso 1: foto selfie en el espejo con el producto puesto.
-                val imgInput = JSONObject()
-                    .put("prompt", Prompts.image(isWoman))
-                    .put("image_urls", JSONArray().put(character).put(product))
-                    .put("num_images", 1)
-                    .put("aspect_ratio", "9:16")
-                    .put("output_format", "jpeg")
-                val imgRes = Fal.run(key, imgModel, imgInput) { s -> status("1/2 · Foto: $s") }
-                val imageUrl = imgRes.getJSONArray("images").getJSONObject(0).getString("url")
-
-                val preview = decodeScaled(Web.download(imageUrl))
+                // Paso 1: ChatGPT Images → selfie en el espejo con el producto puesto.
+                val photo = OpenAIImages.edit(oaKey, imgModel, Prompts.image(isWoman), listOf(character, product))
+                val preview = decodeScaled(photo)
                 runOnUiThread {
                     resultBox.visibility = View.VISIBLE
                     if (preview != null) {
@@ -265,24 +258,37 @@ class MainActivity : Activity() {
                         imgGenerated.visibility = View.VISIBLE
                     }
                 }
+                val photoJpeg = preview?.let { toJpeg(it) } ?: photo
+                val photoMime = if (preview != null) "image/jpeg" else "image/png"
 
-                // Paso 2: video modelando frente al espejo.
-                status("2/2 · Generando el video de ${seconds}s (puede tardar varios minutos)…")
-                val imageField = if (vidModel.contains("/v3/")) "start_image_url" else "image_url"
-                val vidInput = JSONObject()
-                    .put("prompt", Prompts.video(isWoman, seconds))
-                    .put(imageField, imageUrl)
-                    .put("duration", seconds)
-                    .put("negative_prompt", Prompts.NEGATIVE)
-                    .put("generate_audio", false)
-                val vidRes = Fal.run(key, vidModel, vidInput) { s -> status("2/2 · Video: $s") }
-                val url = vidRes.getJSONObject("video").getString("url")
+                // Paso 2: Veo (Flow) → primeros 8 s.
+                status("2/$total · Veo (Flow) está generando el video (8 s)…")
+                var uri = Veo.fromImage(gKey, vidModel, Prompts.videoPart1(isWoman), photoJpeg, photoMime) { s ->
+                    status("2/$total · Video 8 s: $s")
+                }
+
+                // Paso 3: extensión +7 s → 15 s.
+                var note = ""
+                if (extend) {
+                    status("3/$total · Extendiendo el video a 15 s…")
+                    try {
+                        uri = Veo.extend(gKey, vidModel, Prompts.videoPart2(isWoman), uri) { s ->
+                            status("3/$total · Extensión: $s")
+                        }
+                    } catch (e: Exception) {
+                        note = "\n⚠ No se pudo extender a 15 s (${e.message}). Te dejo el video de 8 s."
+                    }
+                }
+
+                status("Descargando video…")
+                val file = File(cacheDir, "ugc_${System.currentTimeMillis()}.mp4")
+                Veo.download(gKey, uri, file)
 
                 runOnUiThread {
-                    videoUrl = url
+                    videoFile = file
                     imgGenerated.visibility = View.GONE
-                    playVideo(url)
-                    setBusy(false, "✅ ¡Video listo! Guárdalo o súbelo a TikTok.")
+                    playVideo(file)
+                    setBusy(false, "✅ ¡Video listo! Guárdalo o súbelo a TikTok.$note")
                 }
             } catch (e: Exception) {
                 runOnUiThread { setBusy(false, ""); showError(e) }
@@ -290,21 +296,21 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun playVideo(url: String) {
+    private fun playVideo(file: File) {
         resultBox.visibility = View.VISIBLE
         videoView.visibility = View.VISIBLE
         videoActions.visibility = View.VISIBLE
         val mc = MediaController(this)
         mc.setAnchorView(videoView)
         videoView.setMediaController(mc)
-        videoView.setVideoURI(Uri.parse(url))
+        videoView.setVideoURI(Uri.fromFile(file))
         videoView.setOnPreparedListener { mp -> mp.isLooping = true; videoView.start() }
     }
 
     // ---------------------------------------------------------------- save / share
 
     private fun saveVideo(share: Boolean) {
-        val url = videoUrl ?: return
+        val file = videoFile ?: return
         val existing = savedVideoUri
         if (existing != null) {
             if (share) shareVideo(existing) else toast("Ya está guardado en Galería › Movies/UGCStudio")
@@ -322,7 +328,7 @@ class MainActivity : Activity() {
                 val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                     ?: throw ApiException("No se pudo crear el archivo en la galería")
                 contentResolver.openOutputStream(uri)!!.use { out ->
-                    Web.openStream(url).use { it.copyTo(out) }
+                    file.inputStream().use { it.copyTo(out) }
                 }
                 values.clear()
                 values.put(MediaStore.Video.Media.IS_PENDING, 0)
@@ -376,10 +382,10 @@ class MainActivity : Activity() {
         return bmp
     }
 
-    private fun toDataUri(bmp: Bitmap): String {
+    private fun toJpeg(bmp: Bitmap): ByteArray {
         val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)
+        return out.toByteArray()
     }
 
     private fun status(text: String) = runOnUiThread { tvStatus.text = text }

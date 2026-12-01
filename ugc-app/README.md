@@ -9,16 +9,21 @@ ropa/producto frente al espejo.
    La app extrae la foto del producto. Si falla, usa *Subir foto manual*.
 3. Elige **Mujer** u **Hombre** (cambia las poses y el estilo).
 4. **Generar video**:
-   - Paso 1 – `fal-ai/nano-banana/edit`: crea una selfie en el espejo del personaje con el producto puesto (9:16).
-   - Paso 2 – `fal-ai/kling-video/v3/pro/image-to-video`: anima esa foto 15 s con poses de modelo.
+   - Paso 1 – **ChatGPT Images** (OpenAI API, `gpt-image-1`): crea una selfie vertical en el espejo
+     del personaje con el producto puesto.
+   - Paso 2 – **Veo 3.1** (el modelo de Google Flow, vía Gemini API): anima la foto 8 s con poses de modelo.
+   - Paso 3 – **Extensión de Veo** (+7 s) → video final de **15 s**.
 5. **Guardar** (Galería › Movies/UGCStudio) o **Subir a TikTok** (menú compartir).
 
 ## Requisitos
-- Una API key de [fal.ai](https://fal.ai/dashboard/keys) con crédito. Se pone en ⚙ API.
-- Costo aproximado por video: ~$0.04 la foto + ~$1.70 el video de 15 s (Kling 3.0 sin audio, $0.112/s).
+- **API key de OpenAI** (platform.openai.com/api-keys, con saldo). La suscripción de ChatGPT Plus no incluye API.
+- **API key de Google Gemini** (aistudio.google.com/apikey, con facturación activada para Veo).
+  Flow no tiene API propia; usa el mismo modelo Veo.
 - Android 10 o superior.
 
-Los modelos y la duración se pueden cambiar en ⚙ API (por ejemplo, otro modelo de video de fal).
+Costo aproximado por video: ~$0.20 la foto + Veo 3.1 ~$0.40/s × 15 s ≈ $6.
+Con `veo-3.1-fast-generate-preview` (⚙ API) baja a ~$0.15/s ≈ $2.25.
+Desmarcando "Video de 15 s" se hace solo el clip de 8 s.
 
 ## Obtener el APK
 GitHub Actions compila el APK en cada push que toca `ugc-app/`:

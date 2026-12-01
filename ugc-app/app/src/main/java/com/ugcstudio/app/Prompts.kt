@@ -1,6 +1,6 @@
 package com.ugcstudio.app
 
-/** Prompts de IA para la foto (paso 1) y el video (paso 2). */
+/** Prompts para ChatGPT Images (foto) y Veo/Flow (video en dos partes: 8 s + 7 s). */
 object Prompts {
 
     fun image(isWoman: Boolean): String {
@@ -11,7 +11,7 @@ object Prompts {
         else
             "a clean modern bedroom / walk-in closet with soft natural window light, neutral tones"
         return """
-            Realistic smartphone mirror selfie photo, vertical 9:16, authentic TikTok UGC style.
+            Realistic smartphone mirror selfie photo, vertical, authentic TikTok UGC style.
             Use $who from the FIRST image as the model: keep the exact same face, identity, hairstyle,
             skin tone and body type. Dress $who with the product/clothing from the SECOND image:
             keep the exact same garment design, color, fabric, pattern, logos and details
@@ -22,24 +22,31 @@ object Prompts {
         """.trimIndent().replace("\n", " ")
     }
 
-    fun video(isWoman: Boolean, seconds: String): String {
-        val poses = if (isWoman) {
-            "She models the outfit like a fashion model while recording herself: hand on hip, " +
-                "turns slightly left and right to show the fit, does a slow full spin to show the back, " +
-                "looks over her shoulder, flips her hair, steps closer to the mirror to show fabric details, " +
-                "then steps back with a confident smile and a final pose."
-        } else {
-            "He models the outfit like a male fashion model while recording himself: adjusts his collar/sleeves, " +
-                "puts one hand in his pocket, turns left and right to show the fit, does a slow full turn to show the back, " +
-                "leans slightly toward the mirror to show details, then a confident final pose with a subtle smile."
-        }
-        return "Vertical 9:16 UGC TikTok video, ${seconds} seconds, filmed as a mirror selfie: the person holds " +
-            "a smartphone in front of a full-length mirror. $poses Smooth natural realistic motion, " +
-            "handheld phone feel, natural lighting. The face, identity and the clothing stay exactly " +
-            "consistent the whole video, no morphing."
+    private const val STYLE =
+        "Vertical 9:16 UGC TikTok video filmed as a mirror selfie: the person holds a smartphone in front of " +
+            "a full-length mirror. Smooth, natural, realistic motion, handheld phone feel, natural lighting. " +
+            "The face, identity and the clothing stay exactly the same the whole time, no morphing. " +
+            "Audio: soft ambient room sound only, no dialogue, no music."
+
+    /** Primeros 8 s. */
+    fun videoPart1(isWoman: Boolean): String {
+        val poses = if (isWoman)
+            "She models the outfit like a fashion model while recording herself: puts a hand on her hip, " +
+                "turns slightly left and right to show the fit, then steps closer to the mirror to show the fabric details."
+        else
+            "He models the outfit like a male fashion model while recording himself: adjusts his collar and sleeves, " +
+                "puts one hand in his pocket, turns slightly left and right to show the fit."
+        return "$STYLE $poses"
     }
 
-    const val NEGATIVE =
-        "blur, distortion, low quality, deformed hands, extra fingers, extra limbs, face change, " +
-            "identity change, clothing change, morphing, text, watermark"
+    /** Extensión de 7 s (continúa el mismo plano). */
+    fun videoPart2(isWoman: Boolean): String {
+        val poses = if (isWoman)
+            "She continues in the same mirror shot: steps back, does a slow full spin to show the back of the outfit, " +
+                "looks over her shoulder, flips her hair and finishes with a confident smile and a final pose."
+        else
+            "He continues in the same mirror shot: does a slow full turn to show the back of the outfit, " +
+                "leans slightly toward the mirror, then finishes with a confident final pose and a subtle smile."
+        return "$STYLE $poses"
+    }
 }
