@@ -1,0 +1,48 @@
+{
+  "tier": "lite",
+  "animate": "ai",
+  "steps": {
+    "1-2 story+script": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/storyboard/script.md",
+    "3 characters": {
+      "lucia": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/characters/lucia.png"
+    },
+    "4-5 storyboard+images": {
+      "sheet": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/storyboard/storyboard.jpg",
+      "frames": [
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/images/scene_01.png",
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/images/scene_02.png",
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/images/scene_03.png"
+      ]
+    },
+    "6 clips": {
+      "1": [
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_01_01.mp4",
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_01_02.mp4"
+      ],
+      "2": [
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_02_01.mp4",
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_02_02.mp4"
+      ],
+      "3": [
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_03_01.mp4",
+        "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/clips/scene_03_02.mp4"
+      ]
+    },
+    "7 voices": {
+      "1": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/audio/scene_01.wav",
+      "2": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/audio/scene_02.wav",
+      "3": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/audio/scene_03.wav"
+    },
+    "8 lipsync": {
+      "1": "skipped: lip sync needs the pro tier (GPU ~48 GB); voice is laid over the clip",
+      "2": "skipped: lip sync needs the pro tier (GPU ~48 GB); voice is laid over the clip"
+    },
+    "9-10 edit+export": {
+      "final": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/final/la-ultima-taza.mp4",
+      "duration": 15.0
+    }
+  },
+  "warnings": [],
+  "final": "/home/user/Kronos/chuis-ai-studio/projects/la-ultima-taza/final/la-ultima-taza.mp4",
+  "seconds": 13.4
+}

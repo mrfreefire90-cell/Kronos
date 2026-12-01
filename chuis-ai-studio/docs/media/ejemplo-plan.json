@@ -1,0 +1,23 @@
+{
+  "title": "La Ultima Taza",
+  "logline": "Una barista descubre que la ultima taza de cafe de la noche guarda un mensaje para ella.",
+  "duration": 15,
+  "aspect": "9:16",
+  "style": "cinematic film still, warm tungsten light, shallow depth of field, photorealistic",
+  "voice": "es-ar-female",
+  "characters": [
+    {"id": "lucia", "name": "Lucia", "look": "28 year old latina woman, wavy dark brown hair in a low ponytail, brown eyes, black barista apron over a white shirt", "voice": "es-ar-female", "seed": 2811}
+  ],
+  "locations": [{"id": "cafe", "look": "small cozy coffee shop at night, wooden counter, espresso machine, rain on the window"}],
+  "scenes": [
+    {"id": 1, "duration": 5, "location": "cafe", "characters": ["lucia"], "shot": "medium shot", "camera": "slow dolly in",
+     "action": "Lucia wipes the wooden counter alone at closing time", "visual": "woman wiping a wooden counter in an empty cafe",
+     "dialogue": [{"character": "lucia", "line": "Otra noche sola en el café."}]},
+    {"id": 2, "duration": 5, "location": "cafe", "characters": ["lucia"], "shot": "close-up", "camera": "static",
+     "action": "Lucia looks down at a coffee cup with surprise", "visual": "woman looking down at a coffee cup on the counter, surprised expression",
+     "dialogue": [{"character": "lucia", "line": "¿Quién dejó este mensaje en la taza?"}]},
+    {"id": 3, "duration": 5, "location": "cafe", "characters": ["lucia"], "shot": "medium close-up", "camera": "slow push in",
+     "action": "Lucia smiles softly and looks toward the rainy window", "visual": "woman smiling softly looking at a rainy window",
+     "narration": "A veces, lo que buscamos nos encuentra a nosotros."}
+  ]
+}

@@ -33,6 +33,7 @@ DURATIONS = (15, 30, 60, 78, 90)
 LITE_CLIP_SECONDS = float(os.environ.get("CHUIS_LITE_CLIP_SECONDS", "2"))
 PRO_CLIP_SECONDS = 5.0
 FPS = 24
+XFADE = 0.25
 
 
 # ------------------------------------------------------------------ planning
@@ -353,6 +354,8 @@ class Director:
                 else:
                     lipsync_report[sid] = "skipped: lip sync needs the pro tier (GPU ~48 GB); voice is laid over the clip"
             target = float(s["duration"])
+            if len(self.plan["scenes"]) > 1 and s is not self.plan["scenes"][-1]:
+                target += XFADE  # the crossfade eats this much of every scene but the last
             fitted = self.proj / "clips" / f"scene_{sid:02d}_fit.mp4"
             if a:
                 target = max(target, media.duration(a))
@@ -373,7 +376,7 @@ class Director:
     def edit(self, scene_files: list[Path]) -> Path:
         name = projects.slug(self.plan.get("title", "video"))
         rough = self.proj / "final" / f"{name}_nosubs.mp4"
-        media.concat(scene_files, rough, self.out_w, self.out_h, FPS, crossfade=0.25 if len(scene_files) > 1 else 0)
+        media.concat(scene_files, rough, self.out_w, self.out_h, FPS, crossfade=XFADE if len(scene_files) > 1 else 0)
         # subtitles from narration/dialogue, timed per scene
         cues, t = [], 0.0
         for s, f in zip(self.plan["scenes"], scene_files):
@@ -383,7 +386,7 @@ class Director:
                 step = d / len(lines)
                 for i, txt in enumerate(lines):
                     cues.append((t + i * step, t + (i + 1) * step - 0.05, txt))
-            t += d - (0.25 if len(scene_files) > 1 else 0)
+            t += d - (XFADE if len(scene_files) > 1 else 0)
         final = self.proj / "final" / f"{name}.mp4"
         if cues:
             srt = media.write_srt(cues, self.proj / "final" / f"{name}.srt")
