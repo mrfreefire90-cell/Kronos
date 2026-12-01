@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+.env
+.env.local
+*.tsbuildinfo
+.data
+coverage
+remotion/node_modules
+remotion/out

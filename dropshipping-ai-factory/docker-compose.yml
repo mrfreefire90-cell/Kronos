@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      N8N_BASE_URL: ${N8N_BASE_URL:-http://n8n:5678}
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:1.110.1
+    ports: ["5678:5678"]
+    environment:
+      FACTORY_URL: http://app:3000
+      FACTORY_INTERNAL_TOKEN: ${INTERNAL_API_TOKEN:-}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      GENERIC_TIMEZONE: UTC
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    restart: unless-stopped
+
+volumes:
+  n8n_data:

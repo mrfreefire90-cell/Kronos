@@ -1,0 +1,35 @@
+{
+  "name": "AI Factory — Pipeline ticker (advance all running runs)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 2 }] } },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FACTORY_URL }}/api/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.FACTORY_INTERNAL_TOKEN }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"action\": \"advance_all\" }",
+        "options": { "timeout": 300000 }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Advance running runs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0]
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": { "main": [[{ "node": "Advance running runs", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

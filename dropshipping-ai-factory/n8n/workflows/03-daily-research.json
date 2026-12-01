@@ -1,0 +1,36 @@
+{
+  "name": "AI Factory — Daily product research run",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "17 7 * * 1-5" }] } },
+      "id": "c1b2c3d4-0003-4000-8000-000000000001",
+      "name": "Weekdays 07:17",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FACTORY_URL }}/api/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.FACTORY_INTERNAL_TOKEN }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"action\": \"start_run\", \"input\": { \"niche\": \"{{ $env.FACTORY_DEFAULT_NICHE || 'home organization' }}\", \"targetCountry\": \"US\" } }",
+        "options": {}
+      },
+      "id": "c1b2c3d4-0003-4000-8000-000000000002",
+      "name": "Start run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "notes": "Starts research only. Anything that publishes or spends still waits for human approval in the app."
+    }
+  ],
+  "connections": {
+    "Weekdays 07:17": { "main": [[{ "node": "Start run", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
